@@ -1,22 +1,29 @@
 {
+  "id": "/altinkasa/",
   "name": "AltınKasa — Altın Portföy & Hesaplama",
   "short_name": "AltınKasa",
   "description": "Canlı altın fiyatları, portföy takibi, kâr/zarar hesabı, çevirici ve düğün/birikim sepeti.",
   "lang": "tr",
-  "start_url": "/",
+  "dir": "ltr",
+  "start_url": "/altinkasa/",
+  "scope": "/altinkasa/",
   "display": "standalone",
-  "background_color": "#FAF8F4",
-  "theme_color": "#B4831E",
+  "orientation": "portrait",
+  "background_color": "#1C1917",
+  "theme_color": "#1C1917",
+  "categories": ["finance", "utilities"],
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "/altinkasa/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "src": "icon-512.png",
+      "src": "/altinkasa/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
