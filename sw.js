@@ -1,4 +1,4 @@
-const CACHE_NAME = 'altinkasa-v2.2';
+const CACHE_NAME = 'altinkasa-v2.4';
 const CORE_ASSETS = [
   '/altinkasa/',
   '/altinkasa/index.html',
