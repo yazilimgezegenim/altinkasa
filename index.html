@@ -92,7 +92,34 @@
       0% { transform: scale(0.96); opacity: 0.6; }
       100% { transform: scale(1); opacity: 1; }
     }
-    .anim-enter { animation: fadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes splashPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(212, 160, 23, 0.35)); }
+      50% { transform: scale(1.07); filter: drop-shadow(0 0 22px rgba(212, 160, 23, 0.65)); }
+    }
+    @keyframes splashBar {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+    @keyframes heroGlow {
+      0%, 100% { box-shadow: 0 14px 30px -12px rgba(28, 25, 23, 0.5); }
+      50% { box-shadow: 0 18px 36px -10px rgba(212, 160, 23, 0.28); }
+    }
+    #appSplash {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: radial-gradient(circle at 50% 40%, #2B2418 0%, #141210 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #appSplash.splash-done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-logo { animation: splashPulse 1.1s ease-in-out infinite; }
+    .splash-bar-fill { animation: splashBar 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .hero-surface { animation: heroGlow 4.5s ease-in-out infinite; }
+    .anim-enter { animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .anim-delay-1 { animation-delay: 0.05s; }
     .anim-delay-2 { animation-delay: 0.10s; }
     .anim-delay-3 { animation-delay: 0.15s; }
@@ -106,6 +133,22 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
+
+  <!-- Branded Opening Animation (YSBİLİŞİM) -->
+  <div id="appSplash" aria-hidden="true">
+    <div class="splash-logo w-16 h-16 rounded-2xl gold-gradient flex items-center justify-center shadow-xl">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+        <path d="M4 17L7.5 8H16.5L20 17H4Z" fill="#FFFBEB" fill-opacity="0.95"/>
+        <path d="M7.5 8L10 17M16.5 8L14 17" stroke="#8E6414" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M3 19.5H21" stroke="#FFFBEB" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <p class="mt-4 text-xl font-bold tracking-tight text-white">AltınKasası</p>
+    <p class="mt-1 text-[11px] uppercase tracking-[0.2em] text-gold-300/90 font-semibold">YSBİLİŞİM</p>
+    <div class="mt-5 w-36 h-1 rounded-full bg-white/15 overflow-hidden">
+      <div class="splash-bar-fill h-full rounded-full gold-gradient"></div>
+    </div>
+  </div>
 
   <!-- Header -->
   <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-sand">
@@ -517,7 +560,8 @@
       <p>Fiyatlar bilgilendirme amaçlıdır, yatırım tavsiyesi değildir. Portföy verileriniz yalnızca cihazınızda saklanır.</p>
       <div class="flex items-center gap-3">
         <button id="btnOpenPrivacy" class="underline hover:text-stone-800 transition">Gizlilik Politikası</button>
-        <span class="font-semibold text-gold-700">Yapımcı: yazilimgezegenim</span>
+        <button id="btnManualCheckUpdate" class="underline hover:text-stone-800 transition">Güncelleme Kontrol</button>
+        <span class="font-semibold text-gold-700">Yapımcı: YSBİLİŞİM</span>
         <span>© 2026 AltınKasası</span>
       </div>
     </div>
@@ -1008,10 +1052,10 @@
         const spreadPct = item.sell > 0 ? (spread / item.sell) * 100 : 0;
         const dir = lastDirections[item.id];
         const arrowBadge = dir === 'up'
-          ? '<span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-600">▲</span>'
+          ? '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-50 text-emerald-600 text-xs font-bold">▲</span>'
           : dir === 'down'
-            ? '<span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-rose-600">▼</span>'
-            : '<span class="inline-flex items-center text-[10px] text-stone-400">•</span>';
+            ? '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-50 text-rose-600 text-xs font-bold">▼</span>'
+            : '';
         const delayCls = `anim-enter anim-delay-${(idx % 4) + 1}`;
         return `
           <div class="bg-white rounded-2xl border border-sand p-4 shadow-sm card-hover hover:border-gold-200 ${delayCls} ${dir === 'up' ? 'flash-up' : dir === 'down' ? 'flash-down' : ''}">
@@ -1025,7 +1069,6 @@
             </div>
             <div class="mt-1 flex items-center justify-between text-[11px] text-stone-500 tabular">
               <span>Alış: ${fmtMoney(item.buy, item.currency)}</span>
-              <span class="${dir === 'up' ? 'text-emerald-600 font-medium' : dir === 'down' ? 'text-rose-600 font-medium' : 'text-stone-400'}">${dir === 'up' ? 'Yükseliş' : dir === 'down' ? 'Düşüş' : 'Güncel'}</span>
             </div>
           </div>
         `;
@@ -1590,7 +1633,7 @@
       if (bnr) bnr.textContent = `${dateStr} · ${timeStr}`;
     }
 
-    const APP_VERSION = '2.1';
+    const APP_VERSION = '2.2';
 
     function showUpdateBanner(newVersion, note) {
       const banner = document.getElementById('updateBanner');
@@ -1601,15 +1644,22 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    async function checkForAppUpdate() {
+    async function checkForAppUpdate(isManual = false) {
       try {
         const res = await fetch(`/altinkasa/version.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (isManual) showToast('Güncelleme kontrol edilemedi.');
+          return;
+        }
         const info = await res.json();
         if (info && info.version && String(info.version) !== APP_VERSION) {
           showUpdateBanner(String(info.version), typeof info.note === 'string' ? info.note : '');
+        } else if (isManual) {
+          showToast(`Uygulamanız güncel (v${APP_VERSION}).`);
         }
-      } catch (e) { /* offline or local preview */ }
+      } catch (e) {
+        if (isManual) showToast(`Güncelleme kontrol edilemedi (v${APP_VERSION}).`);
+      }
     }
 
     async function applyAppUpdate() {
@@ -1640,6 +1690,11 @@
       document.getElementById('btnDismissUpdate').addEventListener('click', () => {
         document.getElementById('updateBanner').classList.add('hidden');
       });
+      document.getElementById('btnManualCheckUpdate').addEventListener('click', () => checkForAppUpdate(true));
+      setTimeout(() => {
+        const splash = document.getElementById('appSplash');
+        if (splash) splash.classList.add('splash-done');
+      }, 950);
       setTimeout(checkForAppUpdate, 2500);
       setInterval(checkForAppUpdate, 300000);
       initTheme();
