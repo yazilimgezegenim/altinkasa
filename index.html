@@ -79,6 +79,29 @@
     .dark .mobile-nav { background-color: rgba(20, 18, 16, 0.96) !important; border-color: #292524 !important; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes goldShimmer {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes softPop {
+      0% { transform: scale(0.96); opacity: 0.6; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .anim-enter { animation: fadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-delay-1 { animation-delay: 0.05s; }
+    .anim-delay-2 { animation-delay: 0.10s; }
+    .anim-delay-3 { animation-delay: 0.15s; }
+    .anim-delay-4 { animation-delay: 0.20s; }
+    .tab-panel:not(.hidden) { animation: fadeSlideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+    .gold-gradient { background-size: 200% 200%; animation: goldShimmer 6s ease infinite; }
+    .card-hover { transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -8px rgba(180, 131, 30, 0.18); }
+    .pop-value { animation: softPop 0.32s ease-out; }
     @media (max-width: 767px) { body { padding-bottom: 72px; } }
   </style>
 </head>
@@ -97,7 +120,7 @@
         </div>
         <div class="truncate">
           <h1 class="text-base sm:text-lg font-bold tracking-tight text-stone-900 leading-tight">AltınKasası</h1>
-          <p class="text-[11px] text-stone-500 hidden sm:block leading-tight">Portföy, Çevirici &amp; Sepet Hesaplama</p>
+          <p id="headerDateLabel" class="text-[11px] text-stone-500 leading-tight tabular">Yükleniyor...</p>
         </div>
       </div>
 
@@ -135,11 +158,40 @@
     </div>
   </header>
 
+  <!-- In-App OTA Update Banner -->
+  <div id="updateBanner" class="hidden max-w-6xl w-full mx-auto px-4 sm:px-6 pt-3 anim-enter">
+    <div class="rounded-2xl border border-gold-400/50 bg-stone-900 text-white px-4 py-3 shadow-lg flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-8 h-8 rounded-xl gold-gradient flex items-center justify-center shrink-0">
+          <i data-lucide="sparkles" class="w-4 h-4 text-stone-950"></i>
+        </span>
+        <div class="min-w-0">
+          <p class="text-xs sm:text-sm font-semibold leading-tight">Yeni güncelleme mevcut! <span id="updateVersionTag" class="text-gold-300"></span></p>
+          <p id="updateNoteText" class="text-[11px] text-stone-300 truncate">Yeni özellikleri görmek için uygulamayı yenileyin.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnDismissUpdate" class="px-2.5 py-1.5 rounded-lg text-xs text-stone-300 hover:text-white transition">Sonra</button>
+        <button id="btnApplyUpdate" class="px-3.5 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-stone-950 text-xs font-bold transition flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          Güncelle
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Content -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
     <!-- TAB 1: OVERVIEW & PORTFOLIO -->
-    <section id="tab-overview" class="tab-panel space-y-6">
+    <section id="tab-overview" class="tab-panel space-y-5">
+      <div class="flex items-center justify-between gap-2 px-1 anim-enter">
+        <div class="flex items-center gap-2 text-xs text-stone-600 font-medium">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-gold-600"></i>
+          <span id="overviewDateBanner" class="tabular"></span>
+        </div>
+        <span class="text-[11px] text-stone-400">Canlı Piyasa Özeti</span>
+      </div>
       <!-- Featured Market Ticker Cards -->
       <div id="featuredCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
 
@@ -465,6 +517,7 @@
       <p>Fiyatlar bilgilendirme amaçlıdır, yatırım tavsiyesi değildir. Portföy verileriniz yalnızca cihazınızda saklanır.</p>
       <div class="flex items-center gap-3">
         <button id="btnOpenPrivacy" class="underline hover:text-stone-800 transition">Gizlilik Politikası</button>
+        <span class="font-semibold text-gold-700">Yapımcı: yazilimgezegenim</span>
         <span>© 2026 AltınKasası</span>
       </div>
     </div>
@@ -950,18 +1003,29 @@
     function renderFeaturedCards() {
       const container = document.getElementById('featuredCards');
       const featured = prices.filter(p => p.featured);
-      container.innerHTML = featured.map(item => {
+      container.innerHTML = featured.map((item, idx) => {
         const spread = item.sell - item.buy;
         const spreadPct = item.sell > 0 ? (spread / item.sell) * 100 : 0;
+        const dir = lastDirections[item.id];
+        const arrowBadge = dir === 'up'
+          ? '<span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-600">▲</span>'
+          : dir === 'down'
+            ? '<span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-rose-600">▼</span>'
+            : '<span class="inline-flex items-center text-[10px] text-stone-400">•</span>';
+        const delayCls = `anim-enter anim-delay-${(idx % 4) + 1}`;
         return `
-          <div class="bg-white rounded-2xl border border-sand p-4 shadow-sm hover:border-gold-200 transition ${lastDirections[item.id] === 'up' ? 'flash-up' : lastDirections[item.id] === 'down' ? 'flash-down' : ''}">
+          <div class="bg-white rounded-2xl border border-sand p-4 shadow-sm card-hover hover:border-gold-200 ${delayCls} ${dir === 'up' ? 'flash-up' : dir === 'down' ? 'flash-down' : ''}">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-stone-500 truncate">${item.short}</span>
               <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gold-50 text-gold-700 border border-gold-200/70 tabular">%${fmtNum(spreadPct, 2)}</span>
             </div>
-            <p class="mt-2 text-lg sm:text-xl font-bold text-stone-900 tabular">${fmtMoney(item.sell, item.currency)}</p>
+            <div class="mt-2 flex items-center justify-between gap-1.5">
+              <p class="text-lg sm:text-xl font-bold text-stone-900 tabular">${fmtMoney(item.sell, item.currency)}</p>
+              ${arrowBadge}
+            </div>
             <div class="mt-1 flex items-center justify-between text-[11px] text-stone-500 tabular">
               <span>Alış: ${fmtMoney(item.buy, item.currency)}</span>
+              <span class="${dir === 'up' ? 'text-emerald-600 font-medium' : dir === 'down' ? 'text-rose-600 font-medium' : 'text-stone-400'}">${dir === 'up' ? 'Yükseliş' : dir === 'down' ? 'Düşüş' : 'Güncel'}</span>
             </div>
           </div>
         `;
@@ -1015,6 +1079,7 @@
         tr.className = 'hover:bg-stone-50/70 transition';
         const pnlClass = pnl > 0.01 ? 'text-emerald-600' : pnl < -0.01 ? 'text-rose-600' : 'text-stone-600';
         const pnlSign = pnl > 0 ? '+' : '';
+        const pnlArrow = pnl > 0.01 ? '▲ ' : pnl < -0.01 ? '▼ ' : '';
         const safeNote = item.note ? escapeHtml(item.note) : '';
 
         tr.innerHTML = `
@@ -1031,7 +1096,7 @@
           <td class="px-4 py-3.5 text-right text-stone-600 tabular whitespace-nowrap">${fmtMoney(unitCost)}</td>
           <td class="px-4 py-3.5 text-right font-semibold text-stone-900 tabular whitespace-nowrap">${fmtMoney(curBuy)}</td>
           <td class="px-4 py-3.5 text-right tabular whitespace-nowrap">
-            <span class="font-semibold ${pnlClass}">${pnlSign}${fmtMoney(pnl)}</span>
+            <span class="font-semibold ${pnlClass}">${pnlArrow}${pnlSign}${fmtMoney(pnl)}</span>
             <span class="block text-[11px] ${pnlClass}">${pnlSign}%${fmtNum(pnlPct, 2)}</span>
           </td>
           <td class="px-4 py-3.5 text-center">
@@ -1046,18 +1111,23 @@
       const netPnl = totalBuy - totalCost;
       const netPnlPct = totalCost > 0 ? (netPnl / totalCost) * 100 : 0;
       const sign = netPnl > 0 ? '+' : '';
+      const heroArrow = netPnl > 0.01 ? '▲ ' : netPnl < -0.01 ? '▼ ' : '';
 
-      document.getElementById('heroTotalValue').textContent = fmtMoney(totalBuy);
+      const heroValEl = document.getElementById('heroTotalValue');
+      heroValEl.textContent = fmtMoney(totalBuy);
+      heroValEl.classList.remove('pop-value');
+      void heroValEl.offsetWidth;
+      heroValEl.classList.add('pop-value');
       updateGoalUI(totalBuy);
       document.getElementById('kpiSellTotal').textContent = fmtMoney(totalSell);
       document.getElementById('kpiCostTotal').textContent = fmtMoney(totalCost);
       const kpiPnl = document.getElementById('kpiPnlTotal');
-      kpiPnl.textContent = `${sign}${fmtMoney(netPnl)}`;
+      kpiPnl.textContent = `${heroArrow}${sign}${fmtMoney(netPnl)}`;
       kpiPnl.className = `text-base sm:text-lg font-semibold mt-0.5 tabular ${netPnl > 0.01 ? 'text-emerald-400' : netPnl < -0.01 ? 'text-rose-400' : 'text-white'}`;
       document.getElementById('kpiHasGrams').textContent = `${fmtNum(totalHas, 2)} gr`;
 
       const badge = document.getElementById('heroPnlBadge');
-      badge.textContent = `${sign}%${fmtNum(netPnlPct, 2)}`;
+      badge.textContent = `${heroArrow}${sign}%${fmtNum(netPnlPct, 2)}`;
       badge.className = `inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold tabular ${
         netPnl > 0.01 ? 'bg-emerald-500/20 text-emerald-300' :
         netPnl < -0.01 ? 'bg-rose-500/20 text-rose-300' :
@@ -1264,7 +1334,13 @@
       tbody.innerHTML = filtered.map(p => {
         const spread = p.sell - p.buy;
         const spreadPct = p.sell > 0 ? (spread / p.sell) * 100 : 0;
-        const flashCls = lastDirections[p.id] === 'up' ? 'flash-up' : lastDirections[p.id] === 'down' ? 'flash-down' : '';
+        const dir = lastDirections[p.id];
+        const flashCls = dir === 'up' ? 'flash-up' : dir === 'down' ? 'flash-down' : '';
+        const dirArrow = dir === 'up'
+          ? '<span class="ml-1 text-emerald-600 font-bold">▲</span>'
+          : dir === 'down'
+            ? '<span class="ml-1 text-rose-600 font-bold">▼</span>'
+            : '';
         return `
           <tr class="hover:bg-stone-50/70 transition ${flashCls}">
             <td class="px-5 py-3.5">
@@ -1272,7 +1348,7 @@
               <p class="text-[11px] text-stone-400">${p.unit} · ${p.currency}</p>
             </td>
             <td class="px-4 py-3.5 font-medium text-stone-700 tabular whitespace-nowrap">${fmtMoney(p.buy, p.currency)}</td>
-            <td class="px-4 py-3.5 font-semibold text-stone-900 tabular whitespace-nowrap">${fmtMoney(p.sell, p.currency)}</td>
+            <td class="px-4 py-3.5 font-semibold text-stone-900 tabular whitespace-nowrap">${fmtMoney(p.sell, p.currency)}${dirArrow}</td>
             <td class="px-4 py-3.5 text-right text-stone-600 tabular whitespace-nowrap">${fmtMoney(spread, p.currency)}</td>
             <td class="px-4 py-3.5 text-right tabular whitespace-nowrap">
               <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-gold-50 text-gold-700 border border-gold-200/70">%${fmtNum(spreadPct, 2)}</span>
@@ -1504,8 +1580,68 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function updateLiveDateClock() {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
+      const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      const hdr = document.getElementById('headerDateLabel');
+      const bnr = document.getElementById('overviewDateBanner');
+      if (hdr) hdr.textContent = `${dateStr} · ${timeStr}`;
+      if (bnr) bnr.textContent = `${dateStr} · ${timeStr}`;
+    }
+
+    const APP_VERSION = '2.1';
+
+    function showUpdateBanner(newVersion, note) {
+      const banner = document.getElementById('updateBanner');
+      if (!banner) return;
+      document.getElementById('updateVersionTag').textContent = newVersion ? `(v${newVersion})` : '';
+      if (note) document.getElementById('updateNoteText').textContent = note;
+      banner.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function checkForAppUpdate() {
+      try {
+        const res = await fetch(`/altinkasa/version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const info = await res.json();
+        if (info && info.version && String(info.version) !== APP_VERSION) {
+          showUpdateBanner(String(info.version), typeof info.note === 'string' ? info.note : '');
+        }
+      } catch (e) { /* offline or local preview */ }
+    }
+
+    async function applyAppUpdate() {
+      showToast('Güncelleme yükleniyor...');
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update()));
+          for (const reg of regs) {
+            if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+        }
+      } catch (e) { /* ignore */ }
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', String(Date.now()));
+      window.location.replace(url.toString());
+    }
+
     // ---- Init ----
     window.addEventListener('DOMContentLoaded', () => {
+      updateLiveDateClock();
+      setInterval(updateLiveDateClock, 30000);
+      document.getElementById('btnApplyUpdate').addEventListener('click', applyAppUpdate);
+      document.getElementById('btnDismissUpdate').addEventListener('click', () => {
+        document.getElementById('updateBanner').classList.add('hidden');
+      });
+      setTimeout(checkForAppUpdate, 2500);
+      setInterval(checkForAppUpdate, 300000);
       initTheme();
       initTabs();
       initEvents();
@@ -1520,7 +1656,20 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/altinkasa/sw.js').catch(() => {});
+        navigator.serviceWorker.register('/altinkasa/sw.js').then((reg) => {
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            showUpdateBanner('', 'Yeni sürüm indirildi, yenilemek için dokunun.');
+          }
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                showUpdateBanner('', 'Yeni sürüm hazır, uygulamak için dokunun.');
+              }
+            });
+          });
+        }).catch(() => {});
       });
     }
   </script>
